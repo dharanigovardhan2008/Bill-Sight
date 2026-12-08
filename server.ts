@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { GoogleGenAI, Type } from '@google/genai';
-import { createServer as createViteServer } from 'vite';
 import {
   AlertItem,
   AppStatePayload,
@@ -33,6 +32,11 @@ import {
   generateRuleBasedTips,
 } from './src/lib/forecasting';
 import { createDemoSeedData } from './src/server/demoSeed';
+import {
+  invokeCollectorCollect,
+  invokeCollectorCommand,
+  invokeForecasterPipeline,
+} from './src/server/serviceBindings';
 
 interface StoredUser {
   id: string;
@@ -61,8 +65,11 @@ interface DatabaseSchema {
   sessions: Record<string, UserSession>;
 }
 
-const DB_PATH = path.resolve(process.cwd(), 'data', 'billsight_db.json');
-const PORT = 3000;
+const isVercelRuntime = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+const DB_PATH = isVercelRuntime
+  ? path.join('/tmp', 'billsight_db.json')
+  : path.resolve(process.cwd(), 'data', 'billsight_db.json');
+const PORT = Number(process.env.PORT) || 3000;
 const SESSION_COOKIE = 'billsight_session';
 
 // Simple per-home sliding window rate limiter for device switching commands
@@ -442,22 +449,21 @@ async function fetchOpenMeteoWeather(lat: number, lon: number): Promise<WeatherD
   }
 }
 
-async function startServer(): Promise<void> {
+function createApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
 
-  // Background 60-second simulator polling loop
-  setInterval(() => {
-    for (const ws of Object.values(db.homes)) {
-      advanceSimulatorForHome(ws, 1);
-    }
-    saveDatabase(db);
-  }, 60_000);
-
   // Health route
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, timezone: 'Asia/Kolkata' });
+    res.json({
+      ok: true,
+      timezone: 'Asia/Kolkata',
+      services: {
+        collectorBound: Boolean(process.env.COLLECTOR_URL),
+        forecasterBound: Boolean(process.env.FORECASTER_URL),
+      },
+    });
   });
 
   // --- AUTH ROUTES ---
@@ -987,7 +993,7 @@ async function startServer(): Promise<void> {
       targetCmd.updatedAt = new Date().toISOString();
       saveDatabase(db);
 
-      setTimeout(() => {
+      setTimeout(async () => {
         const finalCmd = ws.commands.find((c) => c.id === cmd.id);
         const targetPlug = ws.devices.find((d) => d.id === plug.id);
         if (!finalCmd || !targetPlug) return;
@@ -1003,6 +1009,23 @@ async function startServer(): Promise<void> {
         if (simulateFailure) {
           finalCmd.status = 'failed';
           finalCmd.errorMessage = 'Plug did not acknowledge command within timeout.';
+          finalCmd.updatedAt = new Date().toISOString();
+          saveDatabase(db);
+          return;
+        }
+
+        const collectorResult = await invokeCollectorCommand({
+          plugId: targetPlug.id,
+          targetState: finalCmd.targetState,
+          expiresAt: finalCmd.expiresAt,
+        });
+
+        if (collectorResult && collectorResult.status !== 'confirmed') {
+          finalCmd.status = collectorResult.status;
+          finalCmd.errorMessage =
+            collectorResult.status === 'expired'
+              ? 'Command expired before plug confirmed.'
+              : 'Plug did not acknowledge command within timeout.';
           finalCmd.updatedAt = new Date().toISOString();
           saveDatabase(db);
           return;
@@ -1072,11 +1095,67 @@ async function startServer(): Promise<void> {
     res.json({ command: cmd, state: buildAppState(req.userSession!, ws) });
   });
 
-  app.post('/api/simulator/tick', requireAuth, (req: AuthedRequest, res) => {
+  app.post('/api/simulator/tick', requireAuth, async (req: AuthedRequest, res) => {
     const ws = req.workspace!;
-    advanceSimulatorForHome(ws, 1);
+    const activeIds = ws.devices.filter((d) => d.isOn && d.connectionStatus !== 'offline').map((d) => d.id);
+    const collectorRecords = await invokeCollectorCollect(activeIds);
+
+    if (collectorRecords && collectorRecords.length > 0) {
+      for (const rec of collectorRecords) {
+        const dev = ws.devices.find((d) => d.id === rec.plug_id);
+        if (!dev) continue;
+        const watts = rec.watts ?? dev.watts ?? 0;
+        const amps = rec.current_amps ?? round2(watts / 230);
+        const kwhInc = round2((watts / 1000) * (1 / 60));
+        dev.watts = Math.round(watts);
+        dev.currentAmps = amps;
+        dev.todayKwh = round2(dev.todayKwh + kwhInc);
+        dev.cycleKwh = round2(dev.cycleKwh + kwhInc);
+        dev.lastUpdatedAt = rec.recorded_at;
+        ws.readings.push({
+          id: `col_${dev.id}_${Date.now()}`,
+          plugId: dev.id,
+          timestamp: rec.recorded_at,
+          istDate: rec.ist_date,
+          watts: dev.watts,
+          currentAmps: amps,
+          energyKwh: rec.energy_kwh,
+          source: 'demo_simulator',
+        });
+      }
+      if (ws.readings.length > 2500) {
+        ws.readings = ws.readings.slice(-2500);
+      }
+    } else {
+      advanceSimulatorForHome(ws, 1);
+    }
+
     saveDatabase(db);
     res.json(buildAppState(req.userSession!, ws));
+  });
+
+  app.post('/api/forecast/refresh', requireAuth, async (req: AuthedRequest, res) => {
+    const ws = req.workspace!;
+    const dailyTotals = new Map<string, number>();
+    for (const row of ws.dailyUsage) {
+      dailyTotals.set(row.date, round2((dailyTotals.get(row.date) ?? 0) + row.kwh));
+    }
+    const dailySeries = Array.from(dailyTotals.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, kwh]) => ({ date, kwh }));
+
+    const remoteForecast = await invokeForecasterPipeline({
+      dailyUsage: dailySeries,
+      weather: ws.weather,
+      latitude: ws.home.latitude,
+      longitude: ws.home.longitude,
+    });
+
+    res.json({
+      source: remoteForecast ? 'forecaster-service' : 'built-in',
+      remoteForecast,
+      state: buildAppState(req.userSession!, ws),
+    });
   });
 
   // --- ALERTS ---
@@ -1184,9 +1263,25 @@ async function startServer(): Promise<void> {
     }
   });
 
+  return app;
+}
+
+export const app = createApp();
+export default app;
+
+async function startLocalServer(): Promise<void> {
+  // Background 60-second simulator polling loop for local standalone mode
+  setInterval(() => {
+    for (const ws of Object.values(db.homes)) {
+      advanceSimulatorForHome(ws, 1);
+    }
+    saveDatabase(db);
+  }, 60_000);
+
   // Mount Vite middleware in dev, or serve dist/ in production
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1205,7 +1300,9 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start BillSight server:', err);
-  process.exit(1);
-});
+if (!isVercelRuntime) {
+  startLocalServer().catch((err) => {
+    console.error('Failed to start BillSight server:', err);
+    process.exit(1);
+  });
+}

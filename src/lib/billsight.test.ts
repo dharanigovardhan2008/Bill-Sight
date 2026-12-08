@@ -266,10 +266,24 @@ test('sortAndFilterPlugs defaults to highest live power first and filters by roo
 });
 
 import { APP_FONT_OPTIONS, resolveFontOption } from './fonts';
+import { buildServiceUrl } from '../server/serviceBindings';
 
 test('APP_FONT_OPTIONS exposes all 12 curated fonts and resolves defaults safely', () => {
   assert.equal(APP_FONT_OPTIONS.length, 12);
   assert.equal(resolveFontOption('poppins').label, 'Poppins');
   assert.equal(resolveFontOption('unknown-font').id, 'geist');
+});
+
+test('buildServiceUrl safely joins bound service base URL and endpoint path', () => {
+  assert.equal(buildServiceUrl(undefined, 'collect'), null);
+  assert.equal(buildServiceUrl('   ', 'forecast'), null);
+  assert.equal(
+    buildServiceUrl('https://collector.internal', '/collect')?.toString(),
+    'https://collector.internal/collect'
+  );
+  assert.equal(
+    buildServiceUrl('http://127.0.0.1:4102/', 'forecast')?.toString(),
+    'http://127.0.0.1:4102/forecast'
+  );
 });
 

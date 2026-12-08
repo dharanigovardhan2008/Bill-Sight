@@ -1,0 +1,52 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "vite"
+    },
+    "api": {
+      "root": ".",
+      "framework": "express",
+      "entrypoint": "server.ts",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "collector",
+          "format": "url",
+          "env": "COLLECTOR_URL"
+        },
+        {
+          "type": "service",
+          "service": "forecaster",
+          "format": "url",
+          "env": "FORECASTER_URL"
+        }
+      ]
+    },
+    "collector": {
+      "root": "python_services/collector",
+      "runtime": "python",
+      "entrypoint": "api.py"
+    },
+    "forecaster": {
+      "root": "python_services/forecaster",
+      "runtime": "python",
+      "entrypoint": "api.py"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    }
+  ]
+}
