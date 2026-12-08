@@ -9,6 +9,7 @@
       "root": ".",
       "framework": "express",
       "entrypoint": "server.ts",
+      "buildCommand": "echo Express API ready",
       "bindings": [
         {
           "type": "service",
