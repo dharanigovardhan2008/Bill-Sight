@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BillSight App</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0058c9}a:hover{color:#003f91}
+button{font-family:inherit;color:#14161c;cursor:pointer}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}
+h2{font-size:16px;margin:6px 0 0}
+p{margin:0}
+.muted{font-size:12px;color:#5c626e}
+.card{background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(255,255,255,.72));border:1px solid #fff;border-radius:24px;box-shadow:0 8px 24px rgba(45,65,110,.08),inset 0 1px 0 #fff;padding:16px;box-sizing:border-box}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid #fff;background:rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(45,65,110,.12);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.pill{min-height:44px;border-radius:999px;border:1px solid #fff;background:rgba(255,255,255,.85);box-shadow:0 3px 10px rgba(45,65,110,.08);padding:0 18px;font-size:13px;font-weight:600;white-space:nowrap}
+.blue{background:#0066e8;color:#fff;border-color:#0066e8}
+.sw{width:58px;height:44px;padding:0;border:0;background:transparent;flex:none;display:flex;align-items:center;justify-content:center}
+.tr{width:52px;height:30px;border-radius:99px;background:#aeb4c0;display:flex;padding:3px;box-sizing:border-box;justify-content:flex-start}
+.tr.yes{background:#167c3e;justify-content:flex-end}
+.kn{width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:#474d59}
+.field input{height:46px;border-radius:99px;border:1px solid #cdd3de;background:#fff;padding:0 18px;font:500 14px Inter,sans-serif;color:#14161c;width:100%;box-sizing:border-box}
+.dock{position:relative;border:0;background:transparent;width:60px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:#5c626e;padding:0}
+.dock.here{color:#0058c9}
+.bar{height:10px;border-radius:99px;background:#e3e8f0;overflow:hidden}
+.bar div{height:100%;border-radius:99px;background:#0066e8}
+.app{height:100vh;min-height:560px;position:relative;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(170deg,#f8fafd,#eaf0f8);font-family:Inter,-apple-system,sans-serif;color:#14161c}
+.main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px 10px;width:100%;max-width:1120px;margin:0 auto;box-sizing:border-box}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:6px max(20px,calc((100% - 1080px)/2)) 24px;display:flex;flex-direction:column;gap:14px}
+.scroll>.field,.scroll>.pill{width:100%;max-width:520px;align-self:center;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;flex:none}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;flex:none}
+.split{display:flex;flex-wrap:wrap;gap:14px;flex:none;align-items:stretch}
+.split>*{flex:1 1 300px;min-width:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;flex:none}
+.chips .pill{flex:none}
+.nav{display:flex;align-items:center;justify-content:space-around;padding:8px 6px 14px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:30px 30px 0 0;box-shadow:0 -8px 26px rgba(45,65,110,.1)}
+.fab{width:58px;height:58px;margin-top:-30px;box-shadow:0 10px 22px rgba(0,100,230,.38)}
+.brand{display:none}
+@media (min-width:800px){
+.app.signed{flex-direction:row}
+.nav{order:-1;width:212px;flex:none;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:8px;margin:16px 0 16px 16px;padding:20px 12px;border-radius:32px;box-shadow:0 10px 34px rgba(45,65,110,.12)}
+.nav .dock{width:100%;height:48px;flex-direction:row;justify-content:flex-start;gap:12px;font-size:14px;padding:0 18px;border-radius:99px}
+.nav .dock.here{background:#e2eeff}
+.nav .fab{order:5;margin:auto 0 0;width:100%;height:52px;border-radius:99px}
+.brand{display:block;font-size:21px;font-weight:700;padding:0 18px 16px}
+h1{font-size:28px}
+}
+</style>
+</helmet>
+<div class="{{ appCls }}">
+
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 32px 24px; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 440px; margin: 0 auto; box-sizing: border-box; overflow-y: auto">
+<img src="./assets/8a8fc5286d1e06397d7f78bd8714234d.png" alt="3D smart plug" style="width: 200px; height: 190px; object-fit: contain; align-self: center">
+<h1 style="text-align: center; font-size: 32px">BillSight</h1>
+<p class="muted" style="text-align: center; font-size: 14px">Control your devices. Know your cost early.</p>
+<label class="field">Email<input type="email" placeholder="you@example.com"></label>
+<label class="field">Password<input type="password" placeholder="Password"></label>
+<button class="pill blue" style="min-height: 52px" onClick="{{ goSetup }}">Create account</button>
+<button class="pill" style="min-height: 52px" onClick="{{ goHome }}">Log in</button>
+<p class="muted" style="text-align: center">Demo only. No details are needed.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ inApp }}" hint-placeholder-val="{{ false }}">
+<div class="main">
+<div class="head">
+<button class="round" aria-label="Back to home" onClick="{{ goHome }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="font-size: 18px; text-align: center">{{ title }}</h1>
+<button class="round" aria-label="Alerts and tips" onClick="{{ goAlerts }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6M4 17h16M10 21h4"></path></svg></button>
+</div>
+<div class="scroll">
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+<div class="split">
+<div style="border-radius: 28px; padding: 20px; color: #fff; background: linear-gradient(130deg, #0057d9, #006fe0); box-shadow: 0 14px 28px rgba(0,100,230,.28); flex: none">
+<p style="font-size: 12px">Using now · {{ onCount }} devices on</p>
+<p style="font-size: 40px; font-weight: 700; margin: 6px 0">{{ watts }} W</p>
+<p style="font-size: 13px">Total current {{ amps }} A</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; flex: none">
+<div class="card"><p class="muted">Today</p><p style="font-size: 20px; font-weight: 700; margin-top: 4px">₹{{ todayCost }}</p><p class="muted">{{ todayUnits }} kWh</p></div>
+<div class="card"><p class="muted">This month</p><p style="font-size: 20px; font-weight: 700; margin-top: 4px">₹{{ monthCost }}</p><p class="muted">{{ monthUnits }} kWh</p></div>
+</div>
+</div>
+<h2>My devices</h2>
+<div class="chips" aria-label="Filter by room"><sc-for list="{{ rooms }}" as="r" hint-placeholder-count="4"><button class="{{ r.cls }}" aria-pressed="{{ r.sel }}" onClick="{{ r.pick }}">{{ r.label }}</button></sc-for></div>
+<div class="grid">
+<sc-for list="{{ shown }}" as="d" hint-placeholder-count="6">
+<div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<button aria-label="{{ d.openLabel }}" onClick="{{ d.open }}" style="border: 0; background: transparent; padding: 0; height: 100px"><img src="{{ d.img }}" alt="" style="width: 100%; height: 100%; object-fit: contain"></button>
+<p style="font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ d.name }}</p>
+<div style="display: flex; align-items: center; justify-content: space-between"><span class="muted">{{ d.short }}</span><button class="sw" role="switch" aria-checked="{{ d.on }}" aria-label="{{ d.switchLabel }}" onClick="{{ d.toggle }}"><span class="{{ d.sw }}"><span class="kn"></span></span></button></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDevices }}" hint-placeholder-val="{{ false }}">
+<div class="list">
+<sc-for list="{{ devices }}" as="d" hint-placeholder-count="6">
+<div class="card" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; flex: none">
+<button aria-label="{{ d.openLabel }}" onClick="{{ d.open }}" style="border: 0; background: transparent; padding: 0; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left"><img src="{{ d.img }}" alt="" style="width: 72px; height: 64px; object-fit: contain"><span style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><strong style="font-size: 14px">{{ d.name }}</strong><span class="muted">{{ d.line }}</span></span></button>
+<button class="sw" role="switch" aria-checked="{{ d.on }}" aria-label="{{ d.switchLabel }}" onClick="{{ d.toggle }}"><span class="{{ d.sw }}"><span class="kn"></span></span></button>
+</div>
+</sc-for>
+</div>
+<button class="pill" style="flex: none" onClick="{{ goAdd }}">Add a device</button>
+<div class="card" style="flex: none; display: flex; flex-direction: column; gap: 10px"><strong style="font-size: 14px">CSV backup</strong><p class="muted">Use only if live readings are unavailable.</p><button class="pill" onClick="{{ csv }}">Upload plug CSV</button><p class="muted" role="status">{{ csvMsg }}</p></div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div class="split">
+<img src="{{ cur.img }}" alt="{{ cur.alt }}" style="width: 100%; height: 220px; object-fit: contain; align-self: center">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="width: 190px; height: 190px; flex: none; align-self: center; border-radius: 50%; box-sizing: border-box; border: 8px solid {{ cur.ring }}; background: radial-gradient(circle at 50% 75%, #cfe6ff, #fff 68%); box-shadow: 0 14px 30px rgba(45,65,110,.15); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><p style="font-size: 36px; font-weight: 700">{{ cur.watts }} W</p><p class="muted">{{ cur.amps }} A · {{ cur.state }}</p></div>
+<div class="card" style="display: flex; align-items: center; justify-content: space-between; border-radius: 99px; padding: 10px 14px 10px 22px; flex: none"><strong style="font-size: 14px">{{ cur.powerText }}</strong><button class="sw" role="switch" aria-checked="{{ cur.on }}" aria-label="{{ cur.switchLabel }}" onClick="{{ cur.toggle }}"><span class="{{ cur.sw }}"><span class="kn"></span></span></button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: none"><div class="card" style="padding: 12px"><p class="muted">Today</p><strong>{{ cur.today }}</strong></div><div class="card" style="padding: 12px"><p class="muted">Month</p><strong>{{ cur.month }}</strong></div><div class="card" style="padding: 12px"><p class="muted">Cost</p><strong>{{ cur.cost }}</strong></div></div>
+<p class="muted" style="text-align: center">{{ cur.note }}</p>
+</div>
+</div>
+<button class="pill" style="flex: none" onClick="{{ removeCur }}">Remove device</button>
+</sc-if>
+
+<sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+<img src="./assets/8a8fc5286d1e06397d7f78bd8714234d.png" alt="3D smart plug" style="height: 190px; width: 100%; object-fit: contain; flex: none">
+<label class="field">Appliance name<input value="{{ newName }}" onChange="{{ setName }}" placeholder="Washing machine"></label>
+<h2>Picture</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ kinds }}" as="k" hint-placeholder-count="2"><button class="{{ k.cls }}" aria-pressed="{{ k.sel }}" onClick="{{ k.pick }}">{{ k.label }}</button></sc-for></div>
+<button class="pill blue" style="min-height: 52px; flex: none" onClick="{{ addDevice }}">Add device</button>
+<p class="muted" role="status">{{ addMsg }}</p>
+<p class="muted">Demo only. A real smart plug must support control by your own program and be rated for the appliance.</p>
+</sc-if>
+
+<sc-if value="{{ isUsage }}" hint-placeholder-val="{{ false }}">
+<h2>Cumulative cost, November</h2>
+<div class="card" style="flex: none; width: 100%; max-width: 680px; align-self: center">
+<svg viewBox="0 0 320 200" style="width: 100%; height: auto" role="img" aria-label="Cost reaches 1323 rupees on day 15 and is forecast at 2646 rupees on day 30">
+<path d="M10 180 L160 111" fill="none" stroke="#12853f" stroke-width="4" stroke-linecap="round"></path><path d="M160 111 L310 42" fill="none" stroke="#12853f" stroke-width="4" stroke-dasharray="7 7"></path>
+<line x1="10" x2="310" y1="{{ budgetY }}" y2="{{ budgetY }}" stroke="#b34700" stroke-width="2"></line><circle cx="160" cy="111" r="6" fill="#fff" stroke="#14161c" stroke-width="2"></circle>
+<g font-size="11" fill="#5c626e"><text x="6" y="197">1 Nov</text><text x="142" y="197">15 Nov</text><text x="274" y="197">30 Nov</text></g></svg>
+<p class="muted">Solid: actual. Dashed: forecast. Orange: budget.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; flex: none"><div class="card"><p class="muted">Month-end forecast</p><p style="font-size: 22px; font-weight: 700">₹2,646</p></div><div class="card"><p class="muted">Budget</p><p style="font-size: 22px; font-weight: 700">₹{{ budget }}</p></div></div>
+<p style="font-size: 14px; font-weight: 600">{{ alertText }}</p>
+<button class="pill blue" style="flex: none" onClick="{{ goWhy }}">Why is it higher?</button>
+<p class="muted">This is a fixed sample forecast. It does not change when you switch devices.</p>
+</sc-if>
+
+<sc-if value="{{ isWhy }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="flex: none"><p style="font-size: 34px; font-weight: 700">+₹546</p><p class="muted">Forecast ₹2,646 vs ₹2,100 last month for plug devices.</p></div>
+<h2>Estimated increase by device</h2>
+<div class="card" style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; flex: none"><p>Air conditioner: +₹350</p><div class="bar"><div style="width: 100%"></div></div><p>Water heater: +₹120</p><div class="bar"><div style="width: 34%"></div></div><p>Refrigerator: +₹46</p><div class="bar"><div style="width: 13%"></div></div><p>Ceiling and table fans: +₹30</p><div class="bar"><div style="width: 9%"></div></div></div>
+<div class="card" style="flex: none"><strong style="font-size: 14px">Sample SHAP factors</strong><p style="font-size: 13px; margin: 8px 0">Longer AC use · Warmer weather</p><p class="muted">These explain the model's prediction. They do not prove the cause.</p></div>
+<button class="pill blue" style="flex: none" onClick="{{ goAlerts }}">See how to save</button>
+</sc-if>
+
+<sc-if value="{{ isAlerts }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="flex: none"><strong style="font-size: 14px">Budget alert</strong><p style="font-size: 13px; margin-top: 8px">{{ alertText }}</p></div>
+<div class="card" style="flex: none"><strong style="font-size: 14px">Usage alert</strong><p style="font-size: 13px; margin-top: 8px">AC usage is higher than its earlier pattern.</p></div>
+<div class="card" style="flex: none; display: flex; flex-direction: column; gap: 10px"><strong style="font-size: 14px">Saving tip</strong><p style="font-size: 13px">Use the AC 1 hour less each day to save about ₹126 over 15 days.</p><p class="muted">Assumes 1,200 W and ₹7 per unit. Forecast could fall to about ₹2,520.</p></div>
+</sc-if>
+
+<sc-if value="{{ isSetup }}" hint-placeholder-val="{{ false }}">
+<label class="field">Family members<input type="number" value="4"></label>
+<label class="field">Location (for weather)<input value="Chennai"></label>
+<label class="field">Appliances at home<input value="AC, fridge, TV"></label>
+<label class="field">Rate per unit (fixed in demo)<input value="₹7" readonly=""></label>
+<label class="field">Monthly budget in ₹<input type="number" min="0" value="{{ budget }}" onChange="{{ setBudget }}"></label>
+<button class="pill blue" style="min-height: 52px; flex: none" onClick="{{ goDevices }}">Save and view devices</button>
+<button class="pill" style="flex: none" onClick="{{ goLogin }}">Log out</button>
+</sc-if>
+
+<p class="muted" style="text-align: center; font-size: 11px">Sample data, 15 Nov · plug devices only · ₹7 per unit</p>
+</div>
+
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
+<div role="alertdialog" aria-label="Confirm turning off" class="card" style="position: absolute; left: 16px; right: 16px; bottom: 24px; max-width: 420px; margin: 0 auto; z-index: 3; background: #fff; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(20,30,60,.3)"><strong>{{ askTitle }}</strong><p class="muted">{{ askText }}</p><div style="display: flex; gap: 10px"><button class="pill" style="flex: 1" onClick="{{ cancel }}">Keep on</button><button class="pill blue" style="flex: 1" onClick="{{ confirm }}">Turn off</button></div></div>
+</sc-if>
+
+</div>
+<nav class="nav" aria-label="Main">
+<span class="brand">BillSight</span>
+<button class="{{ nHome }}" onClick="{{ goHome }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"></path></svg>Home</button>
+<button class="{{ nDevices }}" onClick="{{ goDevices }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="2"></rect><rect x="14" y="4" width="6" height="6" rx="2"></rect><rect x="4" y="14" width="6" height="6" rx="2"></rect><rect x="14" y="14" width="6" height="6" rx="2"></rect></svg>Devices</button>
+<button class="round blue fab" aria-label="Add a device" onClick="{{ goAdd }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<button class="{{ nUsage }}" onClick="{{ goUsage }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"></path></svg>Forecast</button>
+<button class="{{ nSetup }}" onClick="{{ goSetup }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M5 21c1-5 13-5 14 0"></path></svg>Setup</button>
+</nav>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const dev = (id, name, kind, room, on, w, a, t, m) => ({ id, name, kind, room, on, w, a, t, m });
+    this.state = { page: 'login', sel: 1, ask: null, room: 'All', budget: 2300, name: '', kind: 'plug', addMsg: '', csvMsg: '', nextId: 12,
+      list: [
+        dev(1, 'Air conditioner', 'ac', 'Bedroom', true, 1200, 5.5, 6, 90),
+        dev(2, 'Refrigerator', 'fridge', 'Kitchen', true, 150, 0.8, 1.8, 27),
+        dev(3, 'Television', 'tv', 'Living room', true, 90, 0.45, 0.4, 6),
+        dev(4, 'Table fan', 'fan', 'Living room', true, 70, 0.32, 1, 15),
+        dev(5, 'LED bulb', 'bulb', 'Living room', true, 10, 0.05, 0.2, 3),
+        dev(6, 'Laptop', 'laptop', 'Bedroom', true, 60, 0.3, 0.4, 6),
+        dev(7, 'Air purifier', 'purifier', 'Bedroom', true, 45, 0.22, 0.35, 5),
+        dev(8, 'Wi-Fi router', 'router', 'Living room', true, 10, 0.05, 0.27, 4),
+        dev(9, 'Water heater', 'heater', 'Utility', false, 2000, 8.7, 0, 24),
+        dev(10, 'Microwave oven', 'micro', 'Kitchen', false, 1100, 5.1, 0, 4),
+        dev(11, 'Washing machine', 'washer', 'Utility', false, 500, 2.3, 0, 5) ] };
+  }
+  renderVals() {
+    const s = this.state;
+    const IMG = { ac: './assets/9f1dce6efa16bbe9b3412c779b2975c9.png', fridge: './assets/5dd23890e47f955511c5973be4661345.png', tv: './assets/29f628b56683846d69f712a3f0021a93.png', washer: './assets/346bead5b56226171910451bba109645.png', plug: './assets/8a8fc5286d1e06397d7f78bd8714234d.png' };
+    Object.assign(IMG, { heater: './assets/05ca99d58ead8f417724dc9e1ceac319.png', fan: './assets/9c5c131cd54b6afd4c5083497df543f5.png', bulb: './assets/5ae6222d0d798ecc651dfb36f33e45fe.png', micro: './assets/411209a7df46c10c63f018367539464d.png', laptop: './assets/094c66fada12fcab688c8077c96c05bc.png', purifier: './assets/5b60670f15334eff3ddcbe1812b5e32b.png', router: './assets/9f05bb18909422f0a82e78b3640c9773.png' });
+    const WARN = { fridge: ['Turn off the refrigerator?', 'Food may spoil if it stays off.'], router: ['Turn off the Wi-Fi router?', 'Wi-Fi smart plugs may disconnect, so the app may not be able to switch anything back on.'] };
+    const NOTES = { heater: 'High-power appliance. Use only a switch rated for its load.', ac: 'High-power appliance. Use only a switch rated for its load.', fridge: 'The app asks before turning this off.', router: 'Your smart plugs may depend on this Wi-Fi.' };
+    const sum = (k) => s.list.reduce((v, d) => v + d[k], 0);
+    const asked = s.list.find((d) => d.id === s.ask);
+    const warn = asked && WARN[asked.kind] || ['', ''];
+    const go = (page) => () => this.setState({ page, ask: null });
+    const flip = (id) => this.setState((st) => ({ ask: null, list: st.list.map((d) => d.id === id ? Object.assign({}, d, { on: !d.on }) : d) }));
+    const devices = s.list.map((d) => {
+      const w = d.on ? d.w : 0;
+      return { name: d.name, img: IMG[d.kind], alt: '3D picture of ' + d.name, on: d.on, sw: d.on ? 'tr yes' : 'tr', ring: d.on ? '#0066e8' : '#c5ccd8',
+        short: d.on ? w.toLocaleString('en-IN') + ' W' : 'Off', line: (d.on ? 'On · ' : 'Off · ') + w + ' W · ' + (d.on ? d.a : 0).toFixed(2) + ' A',
+        watts: w.toLocaleString('en-IN'), amps: (d.on ? d.a : 0).toFixed(2), state: d.on ? 'On' : 'Off', powerText: d.on ? 'Power is on' : 'Power is off',
+        room: d.room, note: NOTES[d.kind] || '', today: d.t + ' kWh', month: d.m + ' kWh', cost: '₹' + (d.m * 7).toLocaleString('en-IN'), openLabel: 'Open ' + d.name, switchLabel: 'Power for ' + d.name,
+        open: () => this.setState({ page: 'detail', sel: d.id, ask: null }),
+        toggle: () => { if (WARN[d.kind] && d.on) this.setState({ ask: d.id }); else flip(d.id); } };
+    });
+    const idx = s.list.findIndex((d) => d.id === s.sel);
+    const live = s.list.filter((d) => d.on);
+    const diff = 2646 - s.budget;
+    const titles = { home: 'My Home', devices: 'Smart Plugs', detail: idx >= 0 ? s.list[idx].name : 'Device', add: 'Add Device', usage: 'Forecast', why: 'Why Higher', alerts: 'Alerts & Tips', setup: 'Home Setup' };
+    const dock = (p) => s.page === p ? 'dock here' : 'dock';
+    return {
+      isLogin: s.page === 'login', inApp: s.page !== 'login', isHome: s.page === 'home', isDevices: s.page === 'devices', isDetail: s.page === 'detail', isAdd: s.page === 'add', isUsage: s.page === 'usage', isWhy: s.page === 'why', isAlerts: s.page === 'alerts', isSetup: s.page === 'setup',
+      title: titles[s.page] || '', devices, cur: devices[idx] || {},
+      appCls: s.page === 'login' ? 'app' : 'app signed', askTitle: warn[0], askText: warn[1],
+      shown: devices.filter((d) => s.room === 'All' || d.room === s.room),
+      rooms: ['All', 'Living room', 'Bedroom', 'Kitchen', 'Utility'].map((label) => ({ label, sel: s.room === label, cls: s.room === label ? 'pill blue' : 'pill', pick: () => this.setState({ room: label }) })),
+      todayUnits: sum('t').toFixed(1), todayCost: (sum('t') * 7).toFixed(2), monthUnits: sum('m'), monthCost: (sum('m') * 7).toLocaleString('en-IN'),
+      onCount: live.length, watts: live.reduce((t, d) => t + d.w, 0).toLocaleString('en-IN'), amps: live.reduce((t, d) => t + d.a, 0).toFixed(2),
+      goLogin: go('login'), goHome: go('home'), goDevices: go('devices'), goAdd: go('add'), goUsage: go('usage'), goWhy: go('why'), goAlerts: go('alerts'), goSetup: go('setup'),
+      nHome: dock('home'), nDevices: dock('devices'), nUsage: dock('usage'), nSetup: dock('setup'),
+      asking: s.ask !== null, cancel: () => this.setState({ ask: null }), confirm: () => flip(this.state.ask),
+      removeCur: () => this.setState({ page: 'devices', ask: null, list: this.state.list.filter((d) => d.id !== this.state.sel) }),
+      newName: s.name, setName: (e) => this.setState({ name: e.target.value, addMsg: '' }), addMsg: s.addMsg,
+      kinds: [['plug','Other'],['ac','AC'],['tv','TV'],['fridge','Fridge'],['washer','Washer'],['fan','Fan'],['bulb','Light'],['heater','Heater'],['micro','Microwave'],['laptop','Laptop'],['purifier','Purifier'],['router','Router']].map(([k, label]) => ({ label, sel: s.kind === k, cls: s.kind === k ? 'pill blue' : 'pill', pick: () => this.setState({ kind: k }) })),
+      addDevice: () => { const n = this.state.name.trim(); if (!n) { this.setState({ addMsg: 'Enter an appliance name first.' }); return; } this.setState({ page: 'devices', name: '', addMsg: '', nextId: this.state.nextId + 1, list: this.state.list.concat({ id: this.state.nextId, name: n, kind: this.state.kind, room: 'Utility', on: false, w: 0, a: 0, t: 0, m: 0 }) }); },
+      csvMsg: s.csvMsg, csv: () => this.setState({ csvMsg: 'Demo only: no file is uploaded.' }),
+      budget: s.budget, setBudget: (e) => this.setState({ budget: Math.max(0, Number(e.target.value) || 0) }),
+      budgetY: 180 - Math.min(s.budget, 3000) * 0.05215,
+      alertText: diff > 0 ? 'Forecast is ₹' + diff + ' above your ₹' + s.budget + ' budget.' : 'Forecast is within your ₹' + s.budget + ' budget.'
+    };
+  }
+}
+</script>
+</body>
+</html>
