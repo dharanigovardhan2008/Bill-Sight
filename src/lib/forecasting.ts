@@ -344,6 +344,20 @@ export function buildWhyHigherBreakdown(
   forecast: ForecastResult,
   weather: WeatherDay[]
 ): WhyHigherBreakdown {
+  if (devices.length === 0) {
+    return {
+      extraCost: 0,
+      extraKwh: 0,
+      percentChange: 0,
+      plainSummary:
+        'No smart plugs have been added yet. Add your first smart plug to monitor live wattage, compare cycle usage, and see appliance-level drivers.',
+      deviceDeltas: [],
+      shapFactors: [],
+      shapDisclaimer:
+        'SHAP values explain how the forecasting model weighed weather and time features once plug history is collected—they describe model attribution, not proven physical cause.',
+    };
+  }
+
   const extraKwh = round2(forecast.predictedTotalKwh - forecast.prevCycleTotalKwh);
   const extraCost = round2(forecast.predictedTotalCost - forecast.prevCycleTotalCost);
   const percentChange =
@@ -388,6 +402,20 @@ export function buildWhyHigherBreakdown(
       };
     })
     .sort((a, b) => Math.abs(b.deltaKwh) - Math.abs(a.deltaKwh));
+
+  if (forecast.predictedTotalKwh === 0 && forecast.prevCycleTotalKwh === 0) {
+    return {
+      extraCost: 0,
+      extraKwh: 0,
+      percentChange: 0,
+      plainSummary:
+        'Your smart plugs are ready to track usage. Turn on a monitored device or import plug history to calculate cycle comparisons and forecast drivers.',
+      deviceDeltas,
+      shapFactors: [],
+      shapDisclaimer:
+        'SHAP values explain how the forecasting model weighed weather and time features once plug history is collected—they describe model attribution, not proven physical cause.',
+    };
+  }
 
   // Separate SHAP model factor attribution (explains model prediction, NOT physical proof)
   const avgTemp =
@@ -436,7 +464,7 @@ export function buildWhyHigherBreakdown(
   const absCost = Math.abs(extraCost);
   const plainSummary =
     extraCost >= 0
-      ? `Your monitored bill is projected ${curr}${absCost.toFixed(0)} ${direction} (${Math.abs(percentChange).toFixed(1)}%) than the previous cycle. Smart plug readings show ${topDriver?.name ?? 'cooling appliances'} contributed ${topDriver && topDriver.deltaKwh >= 0 ? '+' : ''}${topDriver?.deltaKwh ?? 0} kWh, while warmer outdoor temperatures pushed your usage into the ${curr}${marginalRate}/kWh tariff slab.`
+      ? `Your monitored bill is projected ${curr}${absCost.toFixed(0)} ${direction} (${Math.abs(percentChange).toFixed(1)}%) than the previous cycle. Smart plug readings show ${topDriver?.name ?? 'monitored appliances'} contributed ${topDriver && topDriver.deltaKwh >= 0 ? '+' : ''}${topDriver?.deltaKwh ?? 0} kWh, while warmer outdoor temperatures pushed your usage into the ${curr}${marginalRate}/kWh tariff slab.`
       : `Your monitored bill is pacing ${curr}${absCost.toFixed(0)} lower (${Math.abs(percentChange).toFixed(1)}%) than last cycle, led by reduced runtime on ${topDriver?.name ?? 'monitored appliances'}.`;
 
   return {

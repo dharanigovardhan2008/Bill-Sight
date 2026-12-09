@@ -31,12 +31,13 @@ import {
   generateForecast,
   generateRuleBasedTips,
 } from './src/lib/forecasting';
-import { createDemoSeedData } from './src/server/demoSeed';
+import { createDemoSeedData, createEmptyHomeData } from './src/server/demoSeed';
 import {
   invokeCollectorCollect,
   invokeCollectorCommand,
   invokeForecasterPipeline,
 } from './src/server/serviceBindings';
+import { getSupabaseConfig, syncDemoDataToSupabase } from './src/server/supabaseSync';
 
 interface StoredUser {
   id: string;
@@ -463,6 +464,7 @@ function createApp(): express.Express {
         collectorBound: Boolean(process.env.COLLECTOR_URL),
         forecasterBound: Boolean(process.env.FORECASTER_URL),
       },
+      supabaseConfigured: Boolean(getSupabaseConfig()),
     });
   });
 
@@ -473,7 +475,15 @@ function createApp(): express.Express {
   });
 
   app.post('/api/auth/demo', (req, res) => {
-    const demoUser = db.users.find((u) => u.isDemo) ?? db.users[0];
+    let demoUser = db.users.find((u) => u.isDemo);
+    if (!demoUser || !db.homes[demoUser.homeId]) {
+      const initial = createInitialDatabase();
+      demoUser = initial.users[0];
+      if (!db.users.some((u) => u.isDemo)) {
+        db.users.unshift(demoUser);
+      }
+      db.homes[demoUser.homeId] = initial.homes[demoUser.homeId];
+    }
     const session: UserSession = {
       userId: demoUser.id,
       homeId: demoUser.homeId,
@@ -486,7 +496,11 @@ function createApp(): express.Express {
     saveDatabase(db);
     setSessionCookie(req, res, token);
     const ws = db.homes[demoUser.homeId];
-    res.json({ session, token, state: ws ? buildAppState(session, ws) : undefined });
+    const payload = ws ? buildAppState(session, ws) : undefined;
+    if (ws && getSupabaseConfig()) {
+      void syncDemoDataToSupabase(ws, payload?.forecast, payload?.whyHigher.shapFactors).catch(() => {});
+    }
+    res.json({ session, token, state: payload });
   });
 
   app.post('/api/auth/signup', (req, res) => {
@@ -516,8 +530,7 @@ function createApp(): express.Express {
     const homeId = `home_${crypto.randomUUID().slice(0, 8)}`;
     const { hash, salt } = hashPassword(password);
 
-    const seed = createDemoSeedData(homeId, name, email);
-    seed.home.name = homeName;
+    const seed = createEmptyHomeData(homeId, homeName, name, email);
 
     db.users.push({
       id: userId,
@@ -1158,6 +1171,41 @@ function createApp(): express.Express {
     });
   });
 
+  app.post('/api/admin/seed-demo', requireAuth, async (req: AuthedRequest, res) => {
+    const demoUser = db.users.find((u) => u.isDemo) ?? db.users[0];
+    const seed = createDemoSeedData(
+      demoUser.homeId,
+      demoUser.name,
+      demoUser.email
+    );
+    db.homes[demoUser.homeId] = { ...seed, customTips: null };
+    saveDatabase(db);
+
+    const activeWs = db.homes[req.userSession!.homeId] ?? db.homes[demoUser.homeId];
+    const appState = buildAppState(req.userSession!, activeWs);
+    const supabase = await syncDemoDataToSupabase(
+      db.homes[demoUser.homeId],
+      appState.forecast,
+      appState.whyHigher.shapFactors
+    ).catch((err) => ({
+      synced: false,
+      reason: err instanceof Error ? err.message : 'Supabase sync failed',
+    }));
+
+    res.json({
+      ok: true,
+      local: {
+        devices: seed.devices.length,
+        dailyUsage: seed.dailyUsage.length,
+        readings: seed.readings.length,
+        commands: seed.commands.length,
+        alerts: seed.alerts.length,
+      },
+      supabase,
+      state: appState,
+    });
+  });
+
   // --- ALERTS ---
   app.patch('/api/alerts/:id', requireAuth, (req: AuthedRequest, res) => {
     const ws = req.workspace!;
@@ -1185,6 +1233,17 @@ function createApp(): express.Express {
     const ws = req.workspace!;
     const forecast = generateForecast(ws.home, ws.devices, ws.dailyUsage, ws.weather, new Date());
     const baseTips = generateRuleBasedTips(ws.home, ws.devices, forecast);
+
+    if (baseTips.length === 0) {
+      ws.customTips = [];
+      saveDatabase(db);
+      res.json({
+        tips: [],
+        usedGemini: false,
+        note: 'Add at least one smart plug to generate tailored energy-saving tips.',
+      });
+      return;
+    }
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {

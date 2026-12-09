@@ -124,6 +124,9 @@ export function sortAndFilterPlugs(
  * anchored to its current live watts when ON.
  */
 export function buildDeviceMiniSparkline(device: SmartPlugDevice): number[] {
+  if (!device.isOn && device.todayKwh <= 0) {
+    return Array.from({ length: 16 }, () => 0);
+  }
   const base = device.isOn && device.watts !== null && device.watts > 0 ? device.watts : Math.max(8, Math.round((device.todayKwh * 1000) / 10));
   const seed = device.name.split('').reduce((s, ch) => s + ch.charCodeAt(0), 0);
   const pts: number[] = [];
@@ -154,7 +157,10 @@ export function buildDeviceMiniSparkline(device: SmartPlugDevice): number[] {
  * Builds deterministic 60-minute total live power sparkline ending on current totalWatts.
  */
 export function buildLivePowerSparkline(totalWatts: number): number[] {
-  const baseline = Math.max(60, totalWatts);
+  if (totalWatts <= 0) {
+    return Array.from({ length: 20 }, () => 0);
+  }
+  const baseline = Math.max(20, totalWatts);
   const points: number[] = [];
   for (let i = 0; i < 20; i += 1) {
     if (i === 19) {

@@ -226,12 +226,49 @@ test('generateForecast uses baseline when <14 days and ML ensemble when >=14 day
   assert.ok(tips[0].assumption.length > 10);
 });
 
-import { computeLiveShareSegments, formatInr, sortAndFilterPlugs } from './format';
+import {
+  buildDeviceMiniSparkline,
+  buildLivePowerSparkline,
+  computeLiveShareSegments,
+  formatInr,
+  sortAndFilterPlugs,
+} from './format';
 
 test('formatInr formats Indian grouping cleanly', () => {
   assert.equal(formatInr(2689), '₹2,689');
   assert.equal(formatInr(123456), '₹1,23,456');
   assert.equal(formatInr(13.28, 2), '₹13.28');
+});
+
+test('sparklines stay flat at zero when live power and today usage are zero', () => {
+  assert.deepEqual(
+    buildLivePowerSparkline(0),
+    Array.from({ length: 20 }, () => 0)
+  );
+  const offPlug: SmartPlugDevice = {
+    id: 'p_new',
+    homeId: 'h',
+    name: 'Living Room Fan',
+    category: 'table_fan',
+    room: 'Living Room',
+    imageUrl: '',
+    isOn: false,
+    connectionStatus: 'online',
+    sourceMode: 'demo_simulator',
+    plugMaxAmps: 10,
+    ratedAmps: 0.25,
+    loadCompatible: true,
+    currentAmps: 0,
+    watts: 0,
+    todayKwh: 0,
+    cycleKwh: 0,
+    prevCycleKwh: 0,
+    lastUpdatedAt: '',
+  };
+  assert.deepEqual(
+    buildDeviceMiniSparkline(offPlug),
+    Array.from({ length: 16 }, () => 0)
+  );
 });
 
 test('sortAndFilterPlugs defaults to highest live power first and filters by room/search', () => {
@@ -286,4 +323,68 @@ test('buildServiceUrl safely joins bound service base URL and endpoint path', ()
     'http://127.0.0.1:4102/forecast'
   );
 });
+
+import { createDemoSeedData, createEmptyHomeData } from '../server/demoSeed';
+import {
+  buildSupabaseDemoPayloads,
+  deterministicUuid,
+  getSupabaseConfig,
+} from '../server/supabaseSync';
+
+test('getSupabaseConfig ignores placeholder env values and accepts real credentials', () => {
+  assert.equal(getSupabaseConfig({}), null);
+  assert.equal(
+    getSupabaseConfig({
+      SUPABASE_URL: 'https://YOUR_PROJECT.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'YOUR_SERVER_ONLY_SERVICE_ROLE_KEY',
+    }),
+    null
+  );
+  const cfg = getSupabaseConfig({
+    SUPABASE_URL: 'https://abcxyz.supabase.co/',
+    SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+  });
+  assert.equal(cfg?.url, 'https://abcxyz.supabase.co');
+});
+
+test('buildSupabaseDemoPayloads maps full demo dataset into valid Supabase table rows', () => {
+  const bundle = createDemoSeedData('home_demo_indiranagar', 'Ananya Sharma', 'demo@billsight.app');
+  const ownerUuid = deterministicUuid('demo-owner');
+  const payloads = buildSupabaseDemoPayloads(bundle, ownerUuid);
+
+  assert.equal(payloads.homeRow.name, 'Indiranagar Apartment');
+  assert.equal(payloads.memberRows.length, 2);
+  assert.equal(payloads.plugRows.length, 9);
+  assert.equal(payloads.commandRows.length, 2);
+  assert.equal(payloads.alertRows.length, 3);
+  assert.ok(payloads.readingRows.length >= 400);
+  assert.match(payloads.homeUuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+test('createEmptyHomeData initializes new accounts with zero demo devices, readings, alerts, or extra members', () => {
+  const empty = createEmptyHomeData('home_new_1', 'Koramangala Flat', 'Priya Nair', 'priya@example.com');
+  assert.equal(empty.home.name, 'Koramangala Flat');
+  assert.equal(empty.home.members.length, 1);
+  assert.equal(empty.home.members[0].email, 'priya@example.com');
+  assert.equal(empty.devices.length, 0);
+  assert.equal(empty.dailyUsage.length, 0);
+  assert.equal(empty.readings.length, 0);
+  assert.equal(empty.commands.length, 0);
+  assert.equal(empty.weather.length, 0);
+  assert.equal(empty.alerts.length, 0);
+
+  const forecast = generateForecast(empty.home, empty.devices, empty.dailyUsage, empty.weather);
+  assert.equal(forecast.actualKwhToDate, 0);
+  assert.equal(forecast.predictedTotalKwh, 0);
+  assert.ok(Number.isFinite(forecast.predictedTotalCost));
+
+  const why = buildWhyHigherBreakdown(empty.home, empty.devices, forecast, empty.weather);
+  assert.equal(why.deviceDeltas.length, 0);
+  assert.equal(why.shapFactors.length, 0);
+  assert.match(why.plainSummary, /No smart plugs have been added yet/i);
+
+  const tips = generateRuleBasedTips(empty.home, empty.devices, forecast);
+  assert.equal(tips.length, 0);
+});
+
 

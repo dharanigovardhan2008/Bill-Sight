@@ -171,33 +171,39 @@ export function AlertsTipsPage({
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {state.tips.map((tip) => (
-            <GlassPanel key={tip.id} elevation="l2" className="p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <h4 className="text-[15px] font-medium text-[var(--text-1)]">{tip.title}</h4>
-                  <span
-                    className="tabular-nums text-[13px] font-medium shrink-0"
-                    style={{ color: 'var(--ok)' }}
-                  >
-                    Save {formatInr(tip.estimatedMonthlyCostSaved)}/mo
-                  </span>
+        {state.tips.length === 0 ? (
+          <p className="mt-5 py-6 text-center text-[13px] text-[var(--text-2)]">
+            No saving tips yet. Add smart plugs and monitor appliances to see tailored energy-saving recommendations.
+          </p>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {state.tips.map((tip) => (
+              <GlassPanel key={tip.id} elevation="l2" className="p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="text-[15px] font-medium text-[var(--text-1)]">{tip.title}</h4>
+                    <span
+                      className="tabular-nums text-[13px] font-medium shrink-0"
+                      style={{ color: 'var(--ok)' }}
+                    >
+                      Save {formatInr(tip.estimatedMonthlyCostSaved)}/mo
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[13px] text-[var(--text-2)] leading-relaxed">
+                    {tip.description}
+                  </p>
                 </div>
-                <p className="mt-2 text-[13px] text-[var(--text-2)] leading-relaxed">
-                  {tip.description}
-                </p>
-              </div>
 
-              <div className="mt-4 pt-3 border-t border-[var(--stroke-soft)] text-[12px] text-[var(--text-2)] space-y-1">
-                <p className="tabular-nums font-medium text-[var(--text-1)]">
-                  Est. {tip.estimatedMonthlyKwhSaved.toFixed(1)} kWh saved/mo
-                </p>
-                <p className="text-[var(--text-3)]">{tip.assumption}</p>
-              </div>
-            </GlassPanel>
-          ))}
-        </div>
+                <div className="mt-4 pt-3 border-t border-[var(--stroke-soft)] text-[12px] text-[var(--text-2)] space-y-1">
+                  <p className="tabular-nums font-medium text-[var(--text-1)]">
+                    Est. {tip.estimatedMonthlyKwhSaved.toFixed(1)} kWh saved/mo
+                  </p>
+                  <p className="text-[var(--text-3)]">{tip.assumption}</p>
+                </div>
+              </GlassPanel>
+            ))}
+          </div>
+        )}
       </GlassPanel>
     </motion.div>
   );

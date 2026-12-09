@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ChevronDown, ChevronRight, Zap } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react';
 import { AppStatePayload, SmartPlugDevice } from '../lib/types';
 import { calculateBill } from '../lib/tariff';
 import {
@@ -72,6 +72,7 @@ export function DashboardPage({
   onOpenDevice,
   onInspect3D,
   onNavigate,
+  onAddPlug,
 }: {
   state: AppStatePayload;
   pendingPlugIds: Set<string>;
@@ -79,6 +80,7 @@ export function DashboardPage({
   onOpenDevice: (plugId: string) => void;
   onInspect3D: (plugId: string) => void;
   onNavigate: (page: NavPage) => void;
+  onAddPlug: () => void;
 }) {
   const [roomFilter, setRoomFilter] = useState<string>('All');
   const [sortBy, setSortBy] = useState<PlugSortBy>('power');
@@ -250,25 +252,29 @@ export function DashboardPage({
             <LiveSparkline points={liveSparkPoints} watts={state.totals.totalWatts} />
 
             {/* Segmented plug activity indicator */}
-            <div
-              className="mt-4 flex items-center gap-1.5"
-              aria-label={`${state.totals.activeDevicesCount} of ${state.devices.length} plugs active`}
-            >
-              {state.devices.map((d) => {
-                const isOn = d.isOn && d.connectionStatus === 'online';
-                return (
-                  <span
-                    key={d.id}
-                    title={`${d.name}: ${isOn ? `${d.watts ?? 0} W` : 'Off'}`}
-                    className="h-1.5 flex-1 rounded-full transition-colors duration-300"
-                    style={{
-                      backgroundColor: isOn ? 'var(--accent)' : 'var(--stroke-soft)',
-                      opacity: isOn ? 0.9 : 0.65,
-                    }}
-                  />
-                );
-              })}
-            </div>
+            {state.devices.length > 0 ? (
+              <div
+                className="mt-4 flex items-center gap-1.5"
+                aria-label={`${state.totals.activeDevicesCount} of ${state.devices.length} plugs active`}
+              >
+                {state.devices.map((d) => {
+                  const isOn = d.isOn && d.connectionStatus === 'online';
+                  return (
+                    <span
+                      key={d.id}
+                      title={`${d.name}: ${isOn ? `${d.watts ?? 0} W` : 'Off'}`}
+                      className="h-1.5 flex-1 rounded-full transition-colors duration-300"
+                      style={{
+                        backgroundColor: isOn ? 'var(--accent)' : 'var(--stroke-soft)',
+                        opacity: isOn ? 0.9 : 0.65,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-4 h-1.5 w-full rounded-full bg-white/[0.08]" aria-hidden="true" />
+            )}
           </div>
 
           {/* Two compact stats in one row */}
@@ -312,7 +318,9 @@ export function DashboardPage({
 
         {liveShareSegments.length === 0 ? (
           <p className="mt-3 text-[13px] text-[var(--text-2)]">
-            All monitored smart plugs are currently on standby (0 W).
+            {state.devices.length === 0
+              ? 'No smart plugs added yet. Add a plug below to see live power distribution.'
+              : 'All monitored smart plugs are currently on standby (0 W).'}
           </p>
         ) : (
           <>
@@ -389,23 +397,46 @@ export function DashboardPage({
             Smart plugs
           </h2>
           <span className="text-[13px] text-[var(--text-2)] tabular-nums">
-            {displayedDevices.length} of {state.devices.length} shown · click appliance tile for 3D
+            {state.devices.length === 0
+              ? '0 devices configured'
+              : `${displayedDevices.length} of ${state.devices.length} shown · click appliance tile for 3D`}
           </span>
         </div>
 
-        <RoomFilter
-          rooms={rooms}
-          selectedRoom={roomFilter}
-          onSelectRoom={setRoomFilter}
-          sortBy={sortBy}
-          onChangeSort={setSortBy}
-          searchQuery={searchQuery}
-          onChangeSearch={setSearchQuery}
-          groupByRoom={groupByRoom}
-          onToggleGroupByRoom={() => setGroupByRoom((v) => !v)}
-        />
+        {state.devices.length > 0 && (
+          <RoomFilter
+            rooms={rooms}
+            selectedRoom={roomFilter}
+            onSelectRoom={setRoomFilter}
+            sortBy={sortBy}
+            onChangeSort={setSortBy}
+            searchQuery={searchQuery}
+            onChangeSearch={setSearchQuery}
+            groupByRoom={groupByRoom}
+            onToggleGroupByRoom={() => setGroupByRoom((v) => !v)}
+          />
+        )}
 
-        {displayedDevices.length === 0 ? (
+        {state.devices.length === 0 ? (
+          <GlassPanel elevation="l1" className="p-10 text-center">
+            <Zap className="w-6 h-6 text-[var(--accent)] mx-auto" strokeWidth={1.5} />
+            <p className="mt-2.5 text-[16px] font-medium text-[var(--text-1)]">
+              No smart plugs added yet
+            </p>
+            <p className="mt-1 text-[13px] text-[var(--text-2)] max-w-md mx-auto">
+              Add your smart plugs and appliances to track live wattage, cycle bills, and room-by-room forecasts.
+            </p>
+            <button
+              type="button"
+              onClick={onAddPlug}
+              className="mt-5 min-h-[42px] px-5 rounded-full text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>Add Smart Plug</span>
+            </button>
+          </GlassPanel>
+        ) : displayedDevices.length === 0 ? (
           <GlassPanel elevation="l1" className="p-10 text-center">
             <Zap className="w-6 h-6 text-[var(--text-3)] mx-auto" strokeWidth={1.5} />
             <p className="mt-2.5 text-[15px] font-medium text-[var(--text-1)]">

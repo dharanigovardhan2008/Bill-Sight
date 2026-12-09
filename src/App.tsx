@@ -464,6 +464,10 @@ export default function App() {
               onOpenDevice={openDeviceDetail}
               onInspect3D={(plugId) => setInspect3DDeviceId(plugId)}
               onNavigate={setActivePage}
+              onAddPlug={() => {
+                setEditingPlug(null);
+                setPlugModalOpen(true);
+              }}
             />
           )}
 

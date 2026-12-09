@@ -10,6 +10,63 @@ import {
 } from '../lib/types';
 import { formatIstDate, round2 } from '../lib/tariff';
 
+export function createEmptyHomeData(
+  homeId: string,
+  homeName: string,
+  ownerName: string,
+  ownerEmail: string
+): {
+  home: HomeConfig;
+  devices: SmartPlugDevice[];
+  dailyUsage: DailyDeviceUsage[];
+  readings: PlugReading[];
+  commands: DeviceCommand[];
+  weather: WeatherDay[];
+  alerts: AlertItem[];
+} {
+  const home: HomeConfig = {
+    id: homeId,
+    name: homeName.trim() || 'My Home',
+    ownerName,
+    ownerEmail,
+    city: 'Bengaluru',
+    latitude: 12.9716,
+    longitude: 77.5946,
+    timezone: 'Asia/Kolkata',
+    billingCycleStartDay: 1,
+    monthlyBudget: 2500,
+    members: [{ id: 'm1', name: ownerName, role: 'Owner', email: ownerEmail }],
+    tariff: {
+      mode: 'slab',
+      flatRatePerKwh: 7.2,
+      slabs: [
+        { id: 'slab_1', upToKwh: 100, ratePerKwh: 4.75 },
+        { id: 'slab_2', upToKwh: 200, ratePerKwh: 6.75 },
+        { id: 'slab_3', upToKwh: null, ratePerKwh: 8.65 },
+      ],
+      fixedChargeMonthly: 135,
+      taxPercent: 5,
+      currencySymbol: '₹',
+    },
+    hardwareStatus: {
+      model: null,
+      collectorConnected: false,
+      physicalSwitchNotice:
+        'No smart plugs added yet. Add your first smart plug to monitor live wattage and cycle costs.',
+    },
+  };
+
+  return {
+    home,
+    devices: [],
+    dailyUsage: [],
+    readings: [],
+    commands: [],
+    weather: [],
+    alerts: [],
+  };
+}
+
 export function createDemoSeedData(homeId: string, ownerName: string, ownerEmail: string, now = new Date()): {
   home: HomeConfig;
   devices: SmartPlugDevice[];

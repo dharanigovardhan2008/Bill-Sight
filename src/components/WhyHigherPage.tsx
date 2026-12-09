@@ -73,58 +73,64 @@ export function WhyHigherPage({
           <span className="text-[12px] text-[var(--text-2)]">Per-device cost is an estimate</span>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-[13px] border-collapse min-w-[540px]">
-            <thead>
-              <tr className="border-b border-[var(--stroke-soft)] text-[var(--text-2)]">
-                <th className="py-2.5 font-medium">Appliance</th>
-                <th className="py-2.5 font-medium text-right">Prev</th>
-                <th className="py-2.5 font-medium text-right">Projected</th>
-                <th className="py-2.5 font-medium text-right">Delta</th>
-                <th className="py-2.5 font-medium text-right">Est. Cost</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--stroke-soft)]">
-              {whyHigher.deviceDeltas.map((d) => {
-                const up = d.deltaKwh > 0;
-                return (
-                  <tr key={d.plugId} className="hover:bg-white/[0.04]">
-                    <td className="py-3">
-                      <button
-                        type="button"
-                        onClick={() => onOpenDevice(d.plugId)}
-                        className="font-medium text-[var(--text-1)] hover:text-[var(--accent)] text-left cursor-pointer"
+        {whyHigher.deviceDeltas.length === 0 ? (
+          <p className="mt-4 py-6 text-center text-[13px] text-[var(--text-2)]">
+            No smart plugs added yet. Add devices to compare cycle consumption by appliance.
+          </p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-[13px] border-collapse min-w-[540px]">
+              <thead>
+                <tr className="border-b border-[var(--stroke-soft)] text-[var(--text-2)]">
+                  <th className="py-2.5 font-medium">Appliance</th>
+                  <th className="py-2.5 font-medium text-right">Prev</th>
+                  <th className="py-2.5 font-medium text-right">Projected</th>
+                  <th className="py-2.5 font-medium text-right">Delta</th>
+                  <th className="py-2.5 font-medium text-right">Est. Cost</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--stroke-soft)]">
+                {whyHigher.deviceDeltas.map((d) => {
+                  const up = d.deltaKwh > 0;
+                  return (
+                    <tr key={d.plugId} className="hover:bg-white/[0.04]">
+                      <td className="py-3">
+                        <button
+                          type="button"
+                          onClick={() => onOpenDevice(d.plugId)}
+                          className="font-medium text-[var(--text-1)] hover:text-[var(--accent)] text-left cursor-pointer"
+                        >
+                          {d.name}
+                        </button>
+                        <span className="block text-[12px] text-[var(--text-2)]">{d.room}</span>
+                      </td>
+                      <td className="py-3 text-right tabular-nums text-[var(--text-2)]">
+                        {d.prevCycleKwh.toFixed(1)} kWh
+                      </td>
+                      <td className="py-3 text-right tabular-nums text-[var(--text-1)]">
+                        {d.projectedCycleKwh.toFixed(1)} kWh
+                      </td>
+                      <td
+                        className="py-3 text-right tabular-nums font-medium"
+                        style={{ color: up ? 'var(--warn)' : 'var(--ok)' }}
                       >
-                        {d.name}
-                      </button>
-                      <span className="block text-[12px] text-[var(--text-2)]">{d.room}</span>
-                    </td>
-                    <td className="py-3 text-right tabular-nums text-[var(--text-2)]">
-                      {d.prevCycleKwh.toFixed(1)} kWh
-                    </td>
-                    <td className="py-3 text-right tabular-nums text-[var(--text-1)]">
-                      {d.projectedCycleKwh.toFixed(1)} kWh
-                    </td>
-                    <td
-                      className="py-3 text-right tabular-nums font-medium"
-                      style={{ color: up ? 'var(--warn)' : 'var(--ok)' }}
-                    >
-                      {up ? '+' : ''}
-                      {d.deltaKwh.toFixed(1)} kWh
-                    </td>
-                    <td
-                      className="py-3 text-right tabular-nums font-medium"
-                      style={{ color: d.estimatedDeltaCost > 0 ? 'var(--warn)' : 'var(--ok)' }}
-                    >
-                      {d.estimatedDeltaCost > 0 ? '+' : '-'}
-                      {formatInr(Math.abs(d.estimatedDeltaCost))}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        {up ? '+' : ''}
+                        {d.deltaKwh.toFixed(1)} kWh
+                      </td>
+                      <td
+                        className="py-3 text-right tabular-nums font-medium"
+                        style={{ color: d.estimatedDeltaCost > 0 ? 'var(--warn)' : 'var(--ok)' }}
+                      >
+                        {d.estimatedDeltaCost > 0 ? '+' : '-'}
+                        {formatInr(Math.abs(d.estimatedDeltaCost))}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </GlassPanel>
 
       {/* 2. Separate SHAP Model Factors */}
@@ -137,42 +143,48 @@ export function WhyHigherPage({
           <span className="text-[12px] text-[var(--text-2)]">Explains prediction, not proven cause</span>
         </div>
 
-        <div className="mt-5 space-y-4">
-          {whyHigher.shapFactors.map((factor) => {
-            const maxAbs = Math.max(
-              1,
-              ...whyHigher.shapFactors.map((f) => Math.abs(f.impactKwh))
-            );
-            const widthPct = Math.min(100, Math.round((Math.abs(factor.impactKwh) / maxAbs) * 100));
-            const positive = factor.impactKwh >= 0;
+        {whyHigher.shapFactors.length === 0 ? (
+          <p className="mt-4 py-6 text-center text-[13px] text-[var(--text-2)]">
+            Model drivers will appear once your smart plugs record energy usage.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-4">
+            {whyHigher.shapFactors.map((factor) => {
+              const maxAbs = Math.max(
+                1,
+                ...whyHigher.shapFactors.map((f) => Math.abs(f.impactKwh))
+              );
+              const widthPct = Math.min(100, Math.round((Math.abs(factor.impactKwh) / maxAbs) * 100));
+              const positive = factor.impactKwh >= 0;
 
-            return (
-              <div key={factor.feature}>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
-                  <span className="font-medium text-[var(--text-1)]">{factor.feature}</span>
-                  <span
-                    className="tabular-nums text-[12px] font-medium"
-                    style={{ color: positive ? 'var(--warn)' : 'var(--ok)' }}
-                  >
-                    {positive ? '+' : ''}
-                    {factor.impactKwh.toFixed(1)} kWh ({positive ? '+' : '-'}
-                    {formatInr(Math.abs(factor.impactCost))})
-                  </span>
+              return (
+                <div key={factor.feature}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                    <span className="font-medium text-[var(--text-1)]">{factor.feature}</span>
+                    <span
+                      className="tabular-nums text-[12px] font-medium"
+                      style={{ color: positive ? 'var(--warn)' : 'var(--ok)' }}
+                    >
+                      {positive ? '+' : ''}
+                      {factor.impactKwh.toFixed(1)} kWh ({positive ? '+' : '-'}
+                      {formatInr(Math.abs(factor.impactCost))})
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-[var(--text-2)] mt-0.5">{factor.detail}</p>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${widthPct}%`,
+                        backgroundColor: positive ? 'var(--warn)' : 'var(--ok)',
+                      }}
+                    />
+                  </div>
                 </div>
-                <p className="text-[12px] text-[var(--text-2)] mt-0.5">{factor.detail}</p>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${widthPct}%`,
-                      backgroundColor: positive ? 'var(--warn)' : 'var(--ok)',
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </GlassPanel>
     </motion.div>
   );

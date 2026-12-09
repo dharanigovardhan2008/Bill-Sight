@@ -319,6 +319,13 @@ export function SmartPlugsPage({
   const [selectedPlugForCsv, setSelectedPlugForCsv] = useState<string>(
     state.devices[0]?.id ?? ''
   );
+
+  React.useEffect(() => {
+    if (!state.devices.some((d) => d.id === selectedPlugForCsv)) {
+      setSelectedPlugForCsv(state.devices[0]?.id ?? '');
+    }
+  }, [state.devices, selectedPlugForCsv]);
+
   const [csvText, setCsvText] = useState('');
   const [showCsvImport, setShowCsvImport] = useState(false);
   const [csvResult, setCsvResult] = useState<{
@@ -397,8 +404,22 @@ export function SmartPlugsPage({
         </h3>
 
         {state.devices.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[var(--text-2)]">
-            No smart plugs added yet.
+          <div className="py-10 text-center">
+            <p className="text-[14px] font-medium text-[var(--text-1)]">
+              No smart plugs added yet.
+            </p>
+            <p className="mt-1 text-[13px] text-[var(--text-2)]">
+              Add your first smart plug to monitor live wattage, inspect its 3D model, and import history.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="mt-4 min-h-[40px] px-5 rounded-full text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-90"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-fg)' }}
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>Add Smart Plug</span>
+            </button>
           </div>
         ) : (
           <div className="mt-4 divide-y divide-[var(--stroke-soft)]">
