@@ -11,8 +11,8 @@ import {
   Search,
   Settings,
   TrendingUp,
-  Zap,
 } from 'lucide-react';
+import { BrandLogo } from './GlassPanel';
 
 export type NavPage =
   | 'dashboard'
@@ -85,16 +85,7 @@ export function NavRail({
             expanded ? 'w-full px-1.5 hover:bg-white/40 dark:hover:bg-white/[0.08]' : 'w-10 justify-center mx-auto'
           }`}
         >
-          <span
-            className="w-8 h-8 rounded-[11px] flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent)',
-              border: '1px solid var(--stroke)',
-            }}
-          >
-            <Zap className="w-4 h-4" strokeWidth={1.75} />
-          </span>
+          <BrandLogo size="sm" />
           {expanded && (
             <span className="text-[15px] font-medium tracking-tight text-[var(--text-1)] whitespace-nowrap">
               BillSight

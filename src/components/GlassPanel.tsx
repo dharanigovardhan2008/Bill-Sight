@@ -5,6 +5,33 @@ import { AlertTriangle, CheckCircle2, Info, Lock, Plug, X } from 'lucide-react';
 import { DeviceCategory } from '../lib/types';
 import { getDevice3DThumbnailUrl } from '../lib/device3dThumbnails';
 
+export function BrandLogo({
+  size = 'md',
+  className = '',
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}) {
+  const boxClass =
+    size === 'sm'
+      ? 'w-9 h-9 rounded-[11px] p-1'
+      : size === 'lg'
+        ? 'w-12 h-12 rounded-[14px] p-1.5'
+        : 'w-10 h-10 rounded-[12px] p-1';
+
+  return (
+    <span
+      className={`${boxClass} bg-white flex items-center justify-center shrink-0 overflow-hidden border border-black/[0.08] dark:border-white/25 shadow-[0_4px_14px_rgba(12,24,56,0.14)] ${className}`}
+    >
+      <img
+        src="/assets/aistudio/image_b84c0f58.png"
+        alt="BillSight logo"
+        className="w-full h-full object-contain select-none"
+      />
+    </span>
+  );
+}
+
 export function PlugSwitch({
   checked,
   pending = false,

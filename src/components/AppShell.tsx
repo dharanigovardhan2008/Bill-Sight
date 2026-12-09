@@ -16,6 +16,7 @@ import { formatIstTime } from '../lib/tariff';
 import { getTimeGreeting } from '../lib/format';
 import { NavPage, NavRail } from './NavRail';
 import { CommandPalette } from './CommandPalette';
+import { BrandLogo } from './GlassPanel';
 
 export type { NavPage };
 
@@ -112,17 +113,22 @@ export function AppShell({
         <div className="max-w-[1220px] mx-auto">
           {/* Calm Contextual Header */}
           <header className="flex flex-wrap items-center justify-between gap-4 mb-7">
-            <div className="min-w-0">
-              <p className="text-[13px] text-[var(--text-2)] truncate">
-                {homeName} · {city}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-3">
-                <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[var(--text-1)] leading-tight">
-                  {greeting}, {firstName}
-                </h1>
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-[12px] tabular-nums text-[var(--text-2)] border border-[var(--stroke-soft)] bg-white/50 dark:bg-white/[0.06] backdrop-blur-md">
-                  Day {daysElapsed} of {totalCycleDays}
-                </span>
+            <div className="min-w-0 flex items-center gap-3">
+              <span className="min-[900px]:hidden shrink-0">
+                <BrandLogo size="sm" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] text-[var(--text-2)] truncate">
+                  {homeName} · {city}
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <h1 className="text-[24px] sm:text-[28px] font-medium tracking-tight text-[var(--text-1)] leading-tight">
+                    {greeting}, {firstName}
+                  </h1>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-[12px] tabular-nums text-[var(--text-2)] border border-[var(--stroke-soft)] bg-white/50 dark:bg-white/[0.06] backdrop-blur-md">
+                    Day {daysElapsed} of {totalCycleDays}
+                  </span>
+                </div>
               </div>
             </div>
 

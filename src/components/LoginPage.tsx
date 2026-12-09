@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Eye, EyeOff, Moon, Sun, Zap } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { AppStatePayload, UserSession } from '../lib/types';
 import { apiFetch, setAuthToken } from '../lib/api';
 import { Device3DViewer } from './Device3DViewer';
-import { GlassPanel } from './GlassPanel';
+import { BrandLogo, GlassPanel } from './GlassPanel';
 
 type AuthTab = 'login' | 'signup' | 'reset';
 
@@ -147,14 +147,9 @@ export function LoginPage({
         {/* Left Visual Showcase */}
         <GlassPanel elevation="l1" className="lg:col-span-6 p-7 sm:p-8 flex flex-col justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2.5">
-              <span
-                className="w-9 h-9 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-              >
-                <Zap className="w-4 h-4" strokeWidth={1.5} />
-              </span>
-              <span className="text-[17px] font-medium tracking-tight text-[var(--text-1)]">
+            <div className="inline-flex items-center gap-3">
+              <BrandLogo size="lg" />
+              <span className="text-[20px] font-medium tracking-tight text-[var(--text-1)]">
                 BillSight
               </span>
             </div>
